@@ -50,39 +50,12 @@ async def test_users_cannot_see_each_others_tasks(client, auth_headers):
     assert (await client.get(TASKS, headers=mallory)).json()["total"] == 0
 
 
-# ---- priority ----
-
-
-async def test_priority_defaults_to_3(client, auth_headers):
-    r = await client.post(TASKS, json={"title": "no priority given"}, headers=auth_headers)
-    assert r.status_code == 201
-    assert r.json()["priority"] == 3
-
-
-async def test_priority_can_be_set_and_changed(client, auth_headers):
-    r = await client.post(TASKS, json={"title": "urgent", "priority": 1}, headers=auth_headers)
-    task_id = r.json()["id"]
-    assert r.json()["priority"] == 1
-
-    r = await client.patch(f"{TASKS}/{task_id}", json={"priority": 5}, headers=auth_headers)
-    assert r.status_code == 200
-    assert r.json()["priority"] == 5
-    assert r.json()["title"] == "urgent"  # other fields untouched
-
-
-async def test_priority_out_of_range_is_rejected(client, auth_headers):
-    for bad in (0, 6, -1, "high"):
-        r = await client.post(TASKS, json={"title": "x", "priority": bad}, headers=auth_headers)
-        assert r.status_code == 422, bad
-        assert r.json()["error"]["details"][0]["loc"] == ["body", "priority"]
-
-
 async def test_patch_rejects_explicit_null_for_required_fields(client, auth_headers):
     """Regression test: these used to crash with a 500 (NOT NULL constraint failed)."""
     r = await client.post(TASKS, json={"title": "x", "description": "d"}, headers=auth_headers)
     task_id = r.json()["id"]
 
-    for field in ("title", "done", "priority"):
+    for field in ("title", "done"):
         r = await client.patch(f"{TASKS}/{task_id}", json={field: None}, headers=auth_headers)
         assert r.status_code == 422, field
 

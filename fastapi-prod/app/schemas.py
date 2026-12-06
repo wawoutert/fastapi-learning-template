@@ -8,9 +8,6 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
-# Shared constraints for priority: 1 = highest, 5 = lowest.
-PRIORITY_MIN, PRIORITY_MAX, PRIORITY_DEFAULT = 1, 5, 3
-
 
 class ORMModel(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -38,7 +35,6 @@ class Token(BaseModel):
 class TaskCreate(BaseModel):
     title: str = Field(min_length=1, max_length=200)
     description: str | None = Field(default=None, max_length=5000)
-    priority: int = Field(default=PRIORITY_DEFAULT, ge=PRIORITY_MIN, le=PRIORITY_MAX)
 
 
 class TaskUpdate(BaseModel):
@@ -47,9 +43,8 @@ class TaskUpdate(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=200)
     description: str | None = Field(default=None, max_length=5000)  # null = clear it
     done: bool | None = None
-    priority: int | None = Field(default=None, ge=PRIORITY_MIN, le=PRIORITY_MAX)
 
-    @field_validator("title", "done", "priority")
+    @field_validator("title", "done")
     @classmethod
     def _not_null_if_sent(cls, value):
         # Only runs for fields the client actually sent (omitted fields aren't validated),
@@ -64,7 +59,6 @@ class TaskRead(ORMModel):
     title: str
     description: str | None
     done: bool
-    priority: int
     created_at: datetime
     updated_at: datetime
 
