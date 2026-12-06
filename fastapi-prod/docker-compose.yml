@@ -1,0 +1,32 @@
+# Production-like stack on your machine: PostgreSQL + one-off migration job + API.
+# Run:  docker compose up --build    then open http://localhost:8000/health/ready
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+      POSTGRES_DB: app
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app"]
+      interval: 2s
+      retries: 20
+
+  # Migrations run ONCE as their own step, never inside each API replica's startup.
+  migrate:
+    build: .
+    command: ["alembic", "upgrade", "head"]
+    env_file: .env.docker
+    depends_on:
+      db: { condition: service_healthy }
+
+  api:
+    build: .
+    env_file: .env.docker
+    ports: ["8000:8000"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+volumes:
+  pgdata:
