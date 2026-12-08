@@ -5,8 +5,9 @@ The feature set is deliberately boring so you can focus on what makes an app
 *production-grade*: structure, configuration, data safety, security, errors, observability,
 testing, and deployment.
 
-Work through the lessons in order. Each one points at real files, explains the *why*,
-and ends with an exercise. Don't skip the exercises — they're where it sticks.
+Work through the lessons in order. Each one points at real files and explains the *why*.
+To practise, do the step-by-step exercises in [exercises/](exercises/README.md). Each lesson
+below says which exercises go with it. Don't skip them: that's where it sticks.
 
 ---
 
@@ -52,8 +53,8 @@ know about HTTP. Why bother?
 - **Models vs. schemas** are separate on purpose: `User` has `hashed_password`; `UserRead`
   doesn't, so it is *impossible* to leak it in a response.
 
-**Exercise:** add a `priority` field (1–5) to tasks. You'll touch the model, the schemas,
-a migration (lesson 4) and a test. Notice how few lines each layer needs.
+**Practice:** [exercise 5](exercises/05-add-priority.md) takes one change through every layer;
+[exercise 8](exercises/08-add-projects.md) adds a whole new resource.
 
 ---
 
@@ -66,12 +67,13 @@ The same Docker image then runs in dev, staging and prod with different env vars
 Things to notice:
 - Types are enforced at startup. `ACCESS_TOKEN_EXPIRE_MINUTES=abc` crashes on boot, not at 2am.
 - `SecretStr` keeps secrets out of logs and tracebacks (`repr` shows `**********`).
-- The validator **refuses to start** in staging/production with the default JWT secret or SQLite.
-  Fail fast and loud beats running insecurely.
+- The validator **refuses to start** in staging/production with the built-in default JWT secret
+  or SQLite. Fail fast and loud beats running insecurely. (It has a gap, though:
+  [exercise 4](exercises/04-harden-config.md) has you find and fix it.)
 - `create_app(settings)` takes settings as an argument, so tests inject their own.
 
-**Exercise:** set `ENVIRONMENT=production` in `.env` and start the server. Read the error.
-Then generate a real secret with `python -c "import secrets; print(secrets.token_urlsafe(48))"`.
+**Practice:** [exercise 1](exercises/01-explore-the-app.md), step 6 (replace the development
+secret), and [exercise 4](exercises/04-harden-config.md).
 
 ---
 
@@ -116,7 +118,12 @@ where several replicas would race to migrate.
 **Safe migration habits:** add columns as nullable or with a server default; never rename or
 drop a column in the same release that stops using it (expand → migrate data → contract).
 
-**Exercise:** do the `priority` migration from lesson 1. Then run `downgrade -1` and `upgrade head`.
+**Watch out:** the tests build their database with `create_all()`, straight from the models, so
+they stay green even when a migration is missing. `uv run alembic check` tells you whether the
+models and migrations agree.
+
+**Practice:** [exercise 5](exercises/05-add-priority.md) (your first migration) and
+[exercise 6](exercises/06-catch-missing-migrations.md) (make the tests catch missing migrations).
 
 ---
 
@@ -140,8 +147,8 @@ Files: `app/core/security.py`, `app/services/users.py`, `app/api/deps.py`.
 - Duplicate emails are caught by the **database UNIQUE constraint**, not by "check, then insert"
   (which races when two requests arrive at once).
 
-**Exercise:** add refresh tokens (long-lived, `"type": "refresh"`, exchanged at
-`POST /auth/refresh` for a new access token). Write tests first.
+**Practice:** [exercise 3](exercises/03-test-bad-tokens.md) (prove bad tokens are rejected) and
+[exercise 8](exercises/08-add-projects.md), part B4 (an authorization bug you'll create and then fix).
 
 ---
 
@@ -186,8 +193,9 @@ tracing (OpenTelemetry), and error tracking (Sentry). All three plug in at `crea
   cover routing, validation, auth, serialization and the DB together.
 - Test the unhappy paths: bad input, wrong password, someone else's data, page too large.
 
-**Exercise:** write a test showing that a token signed with a *different* secret is rejected.
-Then add `pytest-cov` and find untested lines with `uv run pytest --cov=app --cov-report=term-missing`.
+**Practice:** [exercise 2](exercises/02-measure-coverage.md) (find untested code),
+[exercise 3](exercises/03-test-bad-tokens.md) (security tests) and
+[exercise 6](exercises/06-catch-missing-migrations.md) (testing the migrations).
 
 > Production teams usually also run the test suite against **real PostgreSQL** in CI
 > (e.g. via `testcontainers`), because SQLite differs in subtle ways (types, locking, FK enforcement).
@@ -232,11 +240,7 @@ Then go to http://localhost:8000/docs (`.env.docker` uses `ENVIRONMENT=staging`,
 
 ---
 
-## Suggested learning path
+## What next
 
-1. Run it, poke at `/docs`, and read files in the order of the lessons above.
-2. Do the `priority` exercise end to end (model → migration → schema → test).
-3. Add a new resource yourself, e.g. **projects** that own tasks (one-to-many, with authorization).
-4. Add refresh tokens + rate limiting on login.
-5. Set up CI with GitHub Actions running lint + tests against Postgres.
-6. Deploy the Docker image to a real host (Fly.io, Render, Railway, or AWS ECS) with managed Postgres.
+Work through [the exercises](exercises/README.md) in order. After exercise 8 you'll find open
+challenges there (refresh tokens, rate limiting, CI, deployment) that you design yourself.
