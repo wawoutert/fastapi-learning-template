@@ -1,10 +1,18 @@
+import logging
+
 from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker, create_async_engine
 
 from app.core.config import Settings
 
 
 def create_engine(settings: Settings) -> AsyncEngine:
-    kwargs: dict = {"echo": settings.db_echo, "pool_pre_ping": True}
+    # DB_ECHO=true logs every SQL statement through the app's own logging (one line each,
+    # with the request id). SQLAlchemy's built-in `echo=True` would print every line twice.
+    # Never enable this in production: the logged parameters include password hashes.
+    logging.getLogger("sqlalchemy.engine").setLevel(
+        logging.INFO if settings.db_echo else logging.WARNING
+    )
+    kwargs: dict = {"pool_pre_ping": True}
     if not settings.database_url.startswith("sqlite"):
         # Connection pool sizing: per worker process. workers * (size + overflow) must stay
         # below PostgreSQL's max_connections.
