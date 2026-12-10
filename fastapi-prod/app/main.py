@@ -11,7 +11,7 @@ from contextlib import asynccontextmanager
 from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import auth, health, tasks
+from app.api.routes import auth, health, tasks, playground
 from app.core.config import Settings, get_settings
 from app.core.exceptions import register_exception_handlers
 from app.core.logging import configure_logging
@@ -65,6 +65,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     api_v1 = APIRouter(prefix="/api/v1")  # versioned so you can ship /v2 without breaking clients
     api_v1.include_router(auth.router)
     api_v1.include_router(tasks.router)
+    api_v1.include_router(playground.router)
     app.include_router(api_v1)
     app.include_router(health.router)
     return app
